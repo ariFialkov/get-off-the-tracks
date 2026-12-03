@@ -17,6 +17,13 @@ npm run build:single   # one self-contained dist-single/index.html
 npm run rtp        # Monte-Carlo check of the payout distribution
 ```
 
+## Asset catalog
+
+`/asset-catalog/` (e.g. `https://<user>.github.io/get-off-the-tracks/asset-catalog/`) lists every 3D asset
+with a rendered preview, size, triangle count, materials, colours, source builder and the events that use
+it, plus search, filters, an orbit viewer and `.glb` export. It calls the game's own builders
+(`src/catalog/registry.js`), so add a registry entry whenever you add an asset.
+
 ## How a round works
 
 1. `src/outcome.js` draws the payout multiplier from a fixed paytable whose mean is the RTP.

@@ -29,7 +29,7 @@ function dress(L, zc, accent, doors, winLen) {
   return p;
 }
 
-function carGeo(kind, accent) {
+export function carGeo(kind, accent) {
   const key = kind + accent;
   if (geoCache.has(key)) return geoCache.get(key);
   accentHub = accent;

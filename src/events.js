@@ -8,6 +8,7 @@ import { smooth, smoother, lerp, clamp, RAIL_H } from './track.js';
 import { Train } from './train.js';
 import { DZ } from './terrain.js';
 import * as M from './models.js';
+import * as S from './setpieces.js';
 
 const PI = Math.PI;
 const R = (a, b) => a + Math.random() * (b - a);
@@ -93,17 +94,13 @@ export function intro(P) {
   P.item(-400, 200, (W) => {
     tunnel(W, -900, 0, { a: false });
     // messy nailed-on planks
-    const b = new Breakable();
-    const tones = [C.wood, C.woodD, 0xa87848, 0xd29b66];
-    for (let i = 0; i < 13; i++) { const y = 0.9 + i * 0.62 + R(-0.12, 0.12); b.add(box(R(12, 15), R(0.42, 0.6), 0.22, tones[i % 4], 0.05), R(-0.8, 0.8), y, R(-0.15, 0.15), MAT.solid, { rz: R(-0.13, 0.13) }); }
-    for (let i = 0; i < 5; i++) b.add(box(0.6, R(8, 10), 0.24, tones[(i + 1) % 4], 0.05), -5.2 + i * 2.6 + R(-0.5, 0.5), 4.4, 0.3, MAT.solid, { rz: R(-0.35, 0.35) });
-    b.add(merge([box(5, 2.2, 0.2, C.yellow, 0.2), box(4.2, 0.5, 0.24, C.ink).translate(0, 0.35, 0), box(3, 0.4, 0.24, C.ink).translate(0, -0.45, 0)]), 0.4, 4.3, 0.55, MAT.solid, { rz: -0.1 });
+    const { b, tones } = S.boardedUp();
     W.place(b.group, 3.2);
     W.smash(3, b, { power: 0.75, up: 22, spread: 20, colors: tones, n: 30, big: 1.2 });
     // bent rail stubs + rocks at the lip
-    const stub = merge([box(0.22, 0.27, 5, C.steel).rotateX(-0.35).translate(-0.95, 1, 2.2), box(0.22, 0.27, 4, C.steel).rotateX(-0.2).rotateY(0.15).translate(0.95, 0.6, 1.8), blob(1.5, C.rock, 0.3, 2).translate(-9.5, -0.6, 2), blob(1.3, C.rockD, 0.3, 4).translate(9, -0.5, 2)]);
+    const stub = S.railStubsLip();
     const s = new THREE.Mesh(stub, MAT.solid); W.place(s, 39); s.userData.own = true;
-    const stub2 = new THREE.Mesh(merge([box(0.22, 0.27, 4, C.steel).rotateX(0.25).translate(-0.95, 0.6, -1.6), box(0.22, 0.27, 5, C.steel).rotateX(0.35).translate(0.95, 0.9, -2)]), MAT.solid); W.place(stub2, 153); stub2.userData.own = true;
+    const stub2 = new THREE.Mesh(S.railStubsLanding(), MAT.solid); W.place(stub2, 153); stub2.userData.own = true;
     for (const x of [-11, 11]) { const sg = new THREE.Mesh(M.warnSign(), MAT.solid); W.place(sg, 30, x); sg.userData.own = true; }
     // rumble builds as the light approaches
     W.actor(() => { const z = W.train.z; W.dir.rumble = z < 20 ? smooth(-240, 0, z) * 0.16 : 0; if (W.train.glow) W.train.glow.scale.setScalar(z < 4 ? 9 + smooth(-300, 0, z) * 16 : 5); return z < 200; });
@@ -147,10 +144,10 @@ export const EVENTS = {
         plat.push(W.mat4(q, s * 6.4, 0)); roof.push(W.mat4(q, s * 7, 0));
         if (Math.round((q - z) / 12) % 2) { post.push(W.mat4(q, s * 8, 0)); bench.push(W.mat4(q + 4, s * 8.6, 0, { ry: s > 0 ? -PI / 2 : PI / 2 })); }
       }
-      W.inst(merge([box(5.4, 1.1, 12.05, C.concrete).translate(0, 0.55, 0), box(0.5, 0.06, 12.05, C.yellow).translate(-2.2, 1.12, 0), box(0.5, 0.06, 12.05, C.yellow).translate(2.2, 1.12, 0)]), plat);
-      W.inst(merge([box(6.4, 0.3, 12.05, C.white, 0.1).translate(0, 5.6, 0), box(6.5, 0.34, 12.07, C.teal).translate(0, 5.3, 0)]), roof);
-      W.inst(merge([cyl(0.18, 0.18, 4.2, C.steel, 8).translate(0, 3.2, 0), box(1.8, 0.7, 0.14, C.navy, 0.1).translate(0, 4.4, 0)]), post);
-      W.inst(merge([box(2.6, 0.16, 0.7, C.wood).translate(0, 1.6, 0), box(2.6, 0.7, 0.12, C.wood).translate(0, 2, -0.3)]), bench);
+      W.inst(S.stationPlatform(), plat);
+      W.inst(S.stationCanopy(), roof);
+      W.inst(S.stationPost(), post);
+      W.inst(S.stationBench(), bench);
       const hall = M.stationHall(); W.place(hall.group, zh);
       W.smash(zh, hall, { colors: [C.glass, C.white, 0xcff3ff], n: 60, big: 1.6, power: 0.6, collapse: 7.8, glass: true });
     });
@@ -177,14 +174,10 @@ export const EVENTS = {
     P.slow(zc - 6, zc + 14, 0.3);
     P.add(zc - 9, 1, 'CROSSING GATES'); P.add(zc, 3, 'TRUCK');
     P.item(z, z + 400, (W) => {
-      W.place(new THREE.Mesh(merge([box(300, 0.16, 13, C.asphalt).translate(0, 0.14, 0), ...Array.from({ length: 24 }, (_, i) => box(4, 0.04, 0.3, C.white).translate(-144 + i * 12.5 + (Math.abs(-144 + i * 12.5) < 8 ? 500 : 0), 0.24, 0)),
-        box(300, 0.05, 0.3, C.yellow).translate(0, 0.24, 6), box(300, 0.05, 0.3, C.yellow).translate(0, 0.24, -6), box(8, 0.1, 13, C.concreteD).translate(0, 0.3, 0)]), MAT.solid), zc).userData.own = true;
+      W.place(new THREE.Mesh(S.crossingRoad(), MAT.solid), zc).userData.own = true;
       const g = M.crossingGate(); W.place(g.group, zc - 9); W.smash(zc - 9, g, { colors: [C.red, C.white], n: 10, big: 0.5 });
       // the truck that doesn't make it
-      const tb = new Breakable();
-      tb.add(merge([box(2.6, 2.5, 2.8, C.blue, 0.4).translate(0, 2.1, 0), box(2.64, 0.9, 1.3, C.ink, 0.15).translate(0, 2.6, 0.8)]), 0, 0, 6, MAT.gloss, { heavy: true, r: 1.2 });
-      for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) tb.add(box(2.5, 1.5, 2, (i + j) % 2 ? C.white : C.yellow, 0.15), 0, 1.9 + j * 1.5, 3.4 - i * 2.05, MAT.solid);
-      tb.add(box(2.4, 0.5, 11.4, C.steelD), 0, 0.9, 1, MAT.solid, { heavy: true });
+      const tb = S.crossingTruck();
       const tg = tb.group; W.place(tg, zc); tg.rotateY(dir * PI / 2);
       const base = tg.position.clone(), lat = V(); W.track.frame(zc, { pos: V(), fwd: V(), lat }, false);
       W.smash(zc, tb, { colors: [C.white, C.yellow, C.blue], n: 36, big: 1.5, power: 0.55 });
@@ -285,8 +278,8 @@ export const EVENTS = {
       const rival = new Train(W.cur, W.track, { accent: C.purple, kinds: ['loco', 'car', 'car'], headlight: false });
       rival.off = off;
       const pile = new Breakable(); M.SMASH.crates.build(pile); W.place(pile.group, zx + 4, off(zx + 4));
-      const buf = new THREE.Mesh(merge([box(6, 3.4, 2, C.concreteD, 0.3).translate(0, 1.7, 0), box(6.1, 0.6, 2.1, C.yellow).translate(0, 2.4, 0)]), MAT.solid); W.place(buf, zx + 9, off(zx + 9));
-      W.place(new THREE.Mesh(merge([box(0.8, 1.2, 0.8, C.yellow, 0.1).translate(0, 0.6, 0), cyl(0.07, 0.07, 1.6, C.steel, 5).translate(0, 1.6, 0)]), MAT.solid), sw - 6, 4.5);
+      const buf = new THREE.Mesh(S.bufferStop(), MAT.solid); W.place(buf, zx + 9, off(zx + 9));
+      W.place(new THREE.Mesh(S.switchStand(), MAT.solid), sw - 6, 4.5);
       const sig = new THREE.Mesh(sph(0.45, 0x60ff90, 8, 6), MAT.glow); W.place(sig, sw - 6, 4.5, 2.5);
       let crashed = false;
       W.actor((dt) => {
@@ -315,9 +308,7 @@ export const EVENTS = {
     P.slow(zc + 31, zc + 60, 0.26);
     P.add(zc + 60, 3, 'TRUCK JUMP');
     P.item(z, z + 440, (W) => {
-      const ramp = (s) => merge([box(26, 0.5, 9, C.wood).rotateZ(s * 0.3).translate(s * 26.5, 3.4, 0), box(1, 7.4, 8.6, C.steelD).translate(s * 14.8, 3.6, 0), box(1, 3.6, 8.6, C.steelD).translate(s * 26, 1.8, 0),
-        box(26.4, 0.5, 0.4, C.yellow).rotateZ(s * 0.3).translate(s * 26.5, 3.9, 4.5), box(26.4, 0.5, 0.4, C.yellow).rotateZ(s * 0.3).translate(s * 26.5, 3.9, -4.5)]);
-      W.place(new THREE.Mesh(merge([ramp(1), ramp(-1), box(110, 0.16, 9, C.asphalt).translate(94, 0.12, 0), box(110, 0.16, 9, C.asphalt).translate(-94, 0.12, 0)]), MAT.solid), zc).userData.own = true;
+      W.place(new THREE.Mesh(S.stuntRamps(), MAT.solid), zc).userData.own = true;
       const tr = new THREE.Mesh(M.truckGeo(C.orange), MAT.gloss); tr.castShadow = true; W.add(tr);
       const f = { pos: V(), fwd: V(), lat: V() }; W.track.frame(zc, f, false);
       const yAt = (l) => { const a = Math.abs(l); return a > 39 ? 0.2 : a > 14.5 ? 0.2 + (39 - a) * 0.3 : 7.6 + 7.5 * (1 - (a / 14.5) ** 2); };
@@ -379,8 +370,7 @@ export const EVENTS = {
       const wf = M.waterfallMesh(path, 30); W.place(wf, zf); wf.userData.own = true;
       // pool below + a rainbow in the spray
       const pool = new THREE.Mesh(new THREE.PlaneGeometry(380, 700), MAT.water); pool.rotation.x = -PI / 2; W.place(pool, zf, -s * 200, -70); pool.rotation.set(-PI / 2, 0, 0); pool.userData.own = true;
-      const rb = new THREE.Group();
-      [0xff5a5a, 0xffb347, 0xfff36b, 0x6fe28a, 0x58b8ff, 0x9a7bff].forEach((c, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(22 - i * 0.7, 0.36, 6, 40, PI), new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); m.userData.own = true; rb.add(m); });
+      const rb = S.rainbow();
       W.place(rb, zf + 22, -s * 6, -6);
       let acc = 0, wet = false;
       W.actor((dt) => {
@@ -414,7 +404,7 @@ export const EVENTS = {
       bridge(W, a, g0, { truss: true, color: C.red }); bridge(W, g1, b, { truss: true, color: C.red });
       water(W, a - 80, b + 80, 140);
       // ragged ends dangling into the gap
-      for (const [zz, d] of [[g0 + 3, 1], [g1 - 3, -1]]) { const m = new THREE.Mesh(merge([box(6.6, 0.8, 7, C.concrete).rotateX(d * 0.5).translate(0, -2, 0), box(0.24, 0.27, 9, C.steel).rotateX(d * 0.7).translate(-0.95, -2.4, d * 1), box(0.24, 0.27, 7, C.steel).rotateX(d * 0.4).translate(0.95, -1.2, d * 0.5), box(0.5, 0.5, 7, C.red).rotateX(d * 0.9).translate(3.6, 3, d * 2)]), MAT.solid); W.place(m, zz); m.userData.own = true; }
+      for (const [zz, d] of [[g0 + 3, 1], [g1 - 3, -1]]) { const m = new THREE.Mesh(S.brokenBridgeEnd(d), MAT.solid); W.place(m, zz); m.userData.own = true; }
       W.on(g0 - 4, () => { W.audio.whoosh(); W.vfx.sparks(W.train.head, 30, { vel: W.fwd.clone().multiplyScalar(40) }); });
       landing(W, g1 + 6, 1.6);
     });
@@ -506,8 +496,7 @@ export const EVENTS = {
     P.item(z - 60, z + 760, (W) => {
       const h = M.heli(); W.add(h);
       // overpass the chopper has to duck
-      W.place(new THREE.Mesh(merge([box(150, 1.4, 12, C.concrete).translate(0, 11.4, 0), box(150, 1, 0.5, C.concreteD).translate(0, 12.6, 6), box(150, 1, 0.5, C.concreteD).translate(0, 12.6, -6), ...[-52, -31, -9.5, 9.5, 31, 52].map((x) => box(2.4, 10.8, 5, C.concreteD, 0.4).translate(x, 5.4, 0)),
-        box(60, 0.4, 10, C.asphalt).translate(-100, 5.9, 0).rotateZ(0), box(150, 0.12, 0.3, C.yellow).translate(0, 12.16, 0)]), MAT.solid), zb).userData.own = true;
+      W.place(new THREE.Mesh(S.overpass(), MAT.solid), zb).userData.own = true;
       const f = { pos: V(), fwd: V(), lat: V() };
       let acc = 0, t = 0;
       W.actor((dt) => {

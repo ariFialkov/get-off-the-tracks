@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Asset Catalog — Get Off the Tracks</title>
+  <meta name="description" content="Every 3D asset in Get Off the Tracks, with previews, specs and source references." />
+  <link rel="icon" href="../icons/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="../src/catalog/style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <a class="back" href="../">← Play the game</a>
+      <h1><small>GET OFF THE TRACKS</small>Asset Catalog</h1>
+      <p id="summary">Loading assets…</p>
+    </div>
+    <div class="controls">
+      <label class="search"><span class="sr">Search assets</span><input id="q" type="search" placeholder="Search name, id, file, event, notes…" autocomplete="off" /></label>
+      <label class="sel"><span>Used in</span><select id="f-event"><option value="">Any event</option></select></label>
+      <label class="sel"><span>Type</span><select id="f-type"><option value="">Any type</option></select></label>
+      <label class="sel"><span>Biome</span><select id="f-biome"></select></label>
+      <label class="sel"><span>Sort</span><select id="f-sort"><option value="cat">Category</option><option value="name">Name</option><option value="tris">Triangles (high → low)</option><option value="size">Size (large → small)</option></select></label>
+    </div>
+    <nav id="cats" aria-label="Categories"></nav>
+  </header>
+
+  <main>
+    <details id="palette-box">
+      <summary>Colour palette &amp; biomes <span>— nearly every asset is coloured from these named swatches</span></summary>
+      <div id="palette"></div>
+    </details>
+    <details id="howto">
+      <summary>How assets are built <span>— read this before reskinning</span></summary>
+      <div class="prose">
+        <p>There are no model or texture files. Every asset is assembled in code from painted primitives (<code>box</code>, <code>cyl</code>, <code>cone</code>, <code>sph</code>, <code>blob</code>, <code>prism</code> in <code>src/kit.js</code>) and merged into one vertex-coloured geometry. The catalog calls the same builder functions the game does, so what you see here is exactly what ships.</p>
+        <ul>
+          <li><b>Recolour:</b> change the named swatches in <code>C</code> (<code>src/kit.js</code>) or the per-biome colours in <code>BIOMES</code> (<code>src/props.js</code>). Train accent colours are passed in from <code>src/world.js</code>.</li>
+          <li><b>Reshape:</b> edit the builder listed on each card. Keep the origin, facing and overall footprint noted there — placement, cameras and collisions assume them.</li>
+          <li><b>Replace with authored models:</b> a builder only has to return the same kind of object (a <code>BufferGeometry</code>, a <code>Mesh</code>/<code>Group</code>, or a <code>Breakable</code> whose pieces are separate meshes). Download a card's <code>.glb</code> as a size and pivot reference.</li>
+          <li><b>Units:</b> metres. +Y up, +Z is the direction of travel, +X is the right-hand side.</li>
+          <li><b>Shading:</b> scenery gets a baked ground-to-top gradient (<code>shade()</code>) and a small per-instance tint, so in-game colours vary slightly from the flat swatch.</li>
+        </ul>
+      </div>
+    </details>
+    <p id="count" aria-live="polite"></p>
+    <div id="grid"></div>
+    <p id="empty" hidden>No assets match those filters. <button id="reset" type="button">Clear filters</button></p>
+  </main>
+
+  <dialog id="detail" aria-labelledby="d-name">
+    <div class="d-wrap">
+      <div class="d-view">
+        <canvas id="d-canvas"></canvas>
+        <div class="d-tools">
+          <button type="button" id="t-spin" aria-pressed="true">Spin</button>
+          <button type="button" id="t-wire" aria-pressed="false">Wireframe</button>
+          <button type="button" id="t-grid" aria-pressed="true">Grid (1 m)</button>
+          <button type="button" id="t-reset">Reset view</button>
+        </div>
+        <p class="hint">Drag to orbit · scroll or pinch to zoom · right-drag to pan</p>
+      </div>
+      <div class="d-info">
+        <button type="button" id="d-close" aria-label="Close">×</button>
+        <span class="tag" id="d-cat"></span>
+        <h2 id="d-name"></h2>
+        <code class="id" id="d-id"></code>
+        <p id="d-notes"></p>
+        <dl id="d-specs"></dl>
+        <h3>Dominant colours <span class="muted">(sampled from the mesh; named when they match a palette swatch)</span></h3>
+        <div id="d-colors" class="swatches"></div>
+        <h3>Used in</h3>
+        <div id="d-used" class="chips"></div>
+        <div class="d-actions">
+          <a id="d-src" target="_blank" rel="noopener">Open source file ↗</a>
+          <button type="button" id="d-glb">Download .glb</button>
+          <button type="button" id="d-png">Download image</button>
+          <button type="button" id="d-copy">Copy link</button>
+        </div>
+        <p id="d-msg" aria-live="polite"></p>
+      </div>
+    </div>
+  </dialog>
+  <script type="module" src="../src/catalog/main.js"></script>
+</body>
+</html>
